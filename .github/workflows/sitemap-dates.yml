@@ -1,0 +1,29 @@
+name: Sitemap dates
+# When a page changes, put the right "last changed" date in sitemap.xml so Google knows to look again.
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', 'llms.txt', 'sitemap.xml', 'scripts/update_sitemap_dates.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sitemap-dates
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: python3 scripts/update_sitemap_dates.py
+      - name: Save the new dates
+        run: |
+          git diff --quiet -- sitemap.xml && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update sitemap dates" -- sitemap.xml
+          git pull --rebase origin main
+          git push origin HEAD:main
